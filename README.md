@@ -1,4 +1,4 @@
-# Optika OCR
+# Text from images
 
 Extract and edit Turkish and English text from images in your browser. Drop multiple JPG, PNG or WebP files, or capture a photo on mobile. Copy a result or download it as UTF-8 text or a Word document.
 

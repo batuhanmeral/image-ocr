@@ -1,14 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  AlignLeft,
-  Check,
-  ChevronDown,
-  Copy,
-  Download,
-  FileText,
-  FileType,
-  PencilLine,
-} from "lucide-react";
 import { downloadText, type ExportFormat } from "../lib/exports";
 
 type Props = {
@@ -19,27 +9,10 @@ type Props = {
   report: (v: string) => void;
 };
 export default function Editor({ text, name, busy, edit, report }: Props) {
-  const [menu, setMenu] = useState(false);
   const [copied, setCopied] = useState(false);
-  const picker = useRef<HTMLDivElement>(null);
   const area = useRef<HTMLTextAreaElement>(null);
   const timeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timeout.current), []);
-  useEffect(() => {
-    if (!menu) return;
-    const outside = (e: PointerEvent) => {
-      if (!picker.current?.contains(e.target as Node)) setMenu(false);
-    };
-    const escape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMenu(false);
-    };
-    document.addEventListener("pointerdown", outside);
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("pointerdown", outside);
-      document.removeEventListener("keydown", escape);
-    };
-  }, [menu]);
   async function copy() {
     try {
       if (navigator.clipboard?.writeText)
@@ -66,70 +39,42 @@ export default function Editor({ text, name, busy, edit, report }: Props) {
     } catch {
       report("Dosya indirilemedi. Tekrar deneyin.");
     }
-    setMenu(false);
   }
+  const words = text.trim() ? text.trim().split(/\s+/u).length : 0;
   return (
-    <section className="panel work-panel">
-      <div className="panel-head">
-        <span className="section-icon violet">
-          <AlignLeft />
+    <div className="column">
+      <textarea
+        className="output"
+        aria-label="Çıkarılan metin"
+        ref={area}
+        spellCheck={false}
+        placeholder="Çıkarılan metin burada görünecek."
+        value={text}
+        readOnly={busy}
+        onChange={(e) => edit(e.target.value)}
+      />
+      <div className="row">
+        <span className="muted grow stats">
+          {words} kelime, {Array.from(text).length} karakter
         </span>
-        <h2>Metin çıktısı</h2>
-        <span className="editable">
-          <PencilLine size={12} />
-          Düzenlenebilir
-        </span>
-      </div>
-      <div className="editor-frame">
-        <textarea
-          aria-label="Çıkarılan metin"
-          ref={area}
-          spellCheck={false}
-          placeholder="Çıkarılan metin burada görünecek…"
-          value={text}
-          readOnly={busy}
-          onChange={(e) => edit(e.target.value)}
-        />
-      </div>
-      <div className="editor-stats">
-        <span>{text.trim() ? text.trim().split(/\s+/u).length : 0} kelime</span>
-        <i />
-        <span>{Array.from(text).length} karakter</span>
-      </div>
-      <div className="output-controls">
-        <button
-          className="secondary-btn"
-          disabled={!text || busy}
-          onClick={copy}
-        >
-          {copied ? <Check size={16} /> : <Copy size={16} />}
+        <button className="btn" disabled={!text || busy} onClick={copy}>
           {copied ? "Kopyalandı" : "Kopyala"}
         </button>
-        <div className="download-wrap" ref={picker}>
-          <button
-            className="secondary-btn"
-            disabled={!text || busy}
-            onClick={() => setMenu(!menu)}
-            aria-expanded={menu}
-          >
-            <Download size={16} />
-            İndir
-            <ChevronDown size={14} />
-          </button>
-          {menu && (
-            <div className="download-menu">
-              <button onClick={() => save("txt")}>
-                <FileText size={16} />
-                Düz metin (.txt)
-              </button>
-              <button onClick={() => save("docx")}>
-                <FileType size={16} />
-                Word belgesi (.docx)
-              </button>
-            </div>
-          )}
-        </div>
+        <button
+          className="btn"
+          disabled={!text || busy}
+          onClick={() => save("txt")}
+        >
+          TXT indir
+        </button>
+        <button
+          className="btn"
+          disabled={!text || busy}
+          onClick={() => save("docx")}
+        >
+          Word indir
+        </button>
       </div>
-    </section>
+    </div>
   );
 }

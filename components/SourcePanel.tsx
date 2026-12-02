@@ -1,15 +1,4 @@
 import { useRef, useState } from "react";
-import {
-  Camera,
-  Check,
-  ChevronDown,
-  FileImage,
-  Image as ImageIcon,
-  LoaderCircle,
-  Plus,
-  ScanLine,
-  Upload,
-} from "lucide-react";
 
 export type Picture = {
   id: string;
@@ -26,38 +15,14 @@ type Props = {
   selected: Picture | undefined;
   select: (id: string) => void;
   add: (files: File[]) => void;
-  convert: () => void;
   busy: boolean;
-  progress: number | null;
 };
-function ScannerArt() {
-  return (
-    <div className="scanner-art" aria-hidden="true">
-      <div className="scanner-glow" />
-      <div className="back-photo" />
-      <div className="front-photo">
-        <div className="photo-sun" />
-        <div className="mountain far" />
-        <div className="mountain near" />
-      </div>
-      <div className="scan-corners">
-        <i />
-        <i />
-        <i />
-        <i />
-      </div>
-      <div className="scan-beam" />
-    </div>
-  );
-}
 export default function SourcePanel({
   pictures,
   selected,
   select,
   add,
-  convert,
   busy,
-  progress,
 }: Props) {
   const picker = useRef<HTMLInputElement>(null);
   const camera = useRef<HTMLInputElement>(null);
@@ -68,25 +33,8 @@ export default function SourcePanel({
     element.value = "";
     add(files);
   };
-  const cameraButton = (
-    <button
-      className="camera-button"
-      disabled={busy}
-      onClick={() => camera.current?.click()}
-    >
-      <Camera size={15} />
-      Kamera
-    </button>
-  );
   return (
-    <section className="panel work-panel">
-      <div className="panel-head">
-        <span className="section-icon mint">
-          <FileImage />
-        </span>
-        <h2>Kaynak görsel</h2>
-        <span className="count-tag">{pictures.length} dosya</span>
-      </div>
+    <>
       <input
         hidden
         ref={picker}
@@ -105,7 +53,7 @@ export default function SourcePanel({
         onChange={(e) => choose(e.currentTarget)}
       />
       <div
-        className={"source-area" + (over ? " over" : "")}
+        className={"source" + (over ? " over" : "")}
         onDragEnter={(e) => {
           e.preventDefault();
           depth.current++;
@@ -124,100 +72,60 @@ export default function SourcePanel({
         }}
       >
         {selected ? (
-          <div className="preview-box">
+          <>
             {/* Blob URLs are local, ephemeral user uploads. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={selected.url}
-              alt={selected.file.name}
-              className="preview-image"
-            />
-            <div className="preview-tools">
-              <button
-                className="small-btn"
-                onClick={() => picker.current?.click()}
-                disabled={busy}
-              >
-                <Plus size={15} />
-                Görsel ekle
-              </button>
-              {cameraButton}
-            </div>
-          </div>
+            <img src={selected.url} alt={selected.file.name} />
+            <button
+              className="btn add"
+              onClick={() => picker.current?.click()}
+              disabled={busy}
+            >
+              Görsel ekle
+            </button>
+          </>
         ) : (
-          <div className="drop-content">
-            <ScannerArt />
-            <h3>Görselleri buraya bırakın</h3>
-            <p>veya cihazınızdan bir dosya seçin</p>
-            <div className="upload-controls">
+          <>
+            <p>Görselleri buraya sürükleyin</p>
+            <div className="row">
               <button
-                className="upload-btn"
+                className="btn"
                 onClick={() => picker.current?.click()}
                 disabled={busy}
               >
-                <Upload size={15} />
                 Görsel seç
               </button>
-              {cameraButton}
+              <button
+                className="btn"
+                onClick={() => camera.current?.click()}
+                disabled={busy}
+              >
+                Kamera
+              </button>
             </div>
-          </div>
+            <p className="muted">JPG, PNG veya WEBP, en fazla 10 MB</p>
+          </>
         )}
       </div>
-      {selected ? (
-        <div className="file-picker">
-          <ImageIcon size={14} />
-          <select
-            aria-label="Ön izlenen görsel"
-            value={selected.id}
-            onChange={(e) => select(e.target.value)}
-          >
-            {pictures.map((p, i) => (
-              <option key={p.id} value={p.id}>
-                {i + 1}. {p.file.name}
-                {p.state === "done"
-                  ? " (Tamamlandı)"
-                  : p.state === "failed"
-                    ? " (Hata)"
-                    : ""}
-              </option>
-            ))}
-          </select>
-          <ChevronDown size={13} />
-          {selected.state === "done" && <Check size={14} />}
-        </div>
-      ) : (
-        <div className="formats">
-          <div>
-            {["JPG", "PNG", "WEBP"].map((f) => (
-              <span key={f}>{f}</span>
-            ))}
-          </div>
-          <small>En fazla 10 MB / dosya</small>
-        </div>
+      {selected && pictures.length > 1 && (
+        <select
+          className="file-select"
+          aria-label="Ön izlenen görsel"
+          value={selected.id}
+          onChange={(e) => select(e.target.value)}
+        >
+          {pictures.map((p, i) => (
+            <option key={p.id} value={p.id}>
+              {i + 1}. {p.file.name}
+              {p.state === "done"
+                ? " (tamamlandı)"
+                : p.state === "failed"
+                  ? " (hata)"
+                  : ""}
+            </option>
+          ))}
+        </select>
       )}
-      <button
-        className="convert"
-        disabled={busy || pictures.length === 0}
-        onClick={convert}
-      >
-        {busy ? (
-          <LoaderCircle size={18} className="spin" />
-        ) : (
-          <ScanLine size={18} />
-        )}
-        {busy
-          ? progress === null
-            ? "İşleniyor…"
-            : `İşleniyor · %${progress}`
-          : "Metne dönüştür"}
-      </button>
-      {busy && (
-        <progress
-          aria-label="Dönüştürme ilerlemesi"
-          value={progress ?? undefined}
-          max={100}
-        />
-      )}
-    </section>
+    </>
   );
 }

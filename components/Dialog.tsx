@@ -37,7 +37,7 @@ export default function Dialog({
     >
       <div className="dialog-head">
         <h2 id={id}>{title}</h2>
-        <button className="icon-button" onClick={close} aria-label="Kapat">
+        <button onClick={close} aria-label="Kapat">
           <X size={18} />
         </button>
       </div>

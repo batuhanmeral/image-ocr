@@ -1,33 +1,14 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import {
-  AlertCircle,
-  Check,
-  ChevronRight,
-  Cloud,
-  FileImage,
-  History,
-  LockKeyhole,
-  ScanText,
-  ShieldCheck,
-  Trash2,
-  X,
-} from "lucide-react";
+import { LoaderCircle, X } from "lucide-react";
 import { validateImage, imageMediaType } from "../lib/images";
 import type { OcrLanguage } from "../lib/local-ocr";
-import Shell, { type View } from "./Shell";
 import SourcePanel, { type Picture } from "./SourcePanel";
 import Editor from "./Editor";
-import Settings from "./Settings";
 import Dialog from "./Dialog";
 
-const titles = {
-  history: "Oturum geçmişi",
-  help: "Kullanım kılavuzu",
-  privacy: "Gizlilik",
-  clear: "Oturum temizlensin mi?",
-  consent: "Bulut OCR onayı",
-};
+type View = "clear" | "consent" | null;
+
 export default function Studio({
   cloudAvailable,
 }: {
@@ -45,30 +26,16 @@ export default function Studio({
   const [view, setView] = useState<View>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [light, setLight] = useState(false);
-  const [mobileMenu, setMobileMenu] = useState(false);
   const urls = useRef(new Set<string>());
   const selected = pictures.find((p) => p.id === active);
   const text = selected?.text ?? "";
   const locked = busy || loading;
   useEffect(() => {
-    try {
-      const isLight = localStorage.getItem("optika-theme") === "light";
-      document.documentElement.dataset.theme = isLight ? "light" : "dark";
-      if (isLight) requestAnimationFrame(() => setLight(true));
-    } catch {}
     const allocated = urls.current;
     return () => {
       for (const url of allocated) URL.revokeObjectURL(url);
     };
   }, []);
-  function theme() {
-    document.documentElement.dataset.theme = light ? "dark" : "light";
-    try {
-      localStorage.setItem("optika-theme", light ? "dark" : "light");
-    } catch {}
-    setLight(!light);
-  }
   function update(id: string, value: Partial<Picture>) {
     setPictures((previous) =>
       previous.map((p) => (p.id === id ? { ...p, ...value } : p)),
@@ -97,7 +64,7 @@ export default function Studio({
         } catch (e) {
           failures.push(
             file.name +
-              " · " +
+              ": " +
               (e instanceof Error ? e.message : "Dosya açılamadı."),
           );
         }
@@ -169,7 +136,7 @@ export default function Studio({
           });
         } catch (e) {
           const message = e instanceof Error ? e.message : "Görsel işlenemedi.";
-          failures.push(p.file.name + " · " + message);
+          failures.push(p.file.name + ": " + message);
           update(p.id, { state: "failed", error: message });
         }
       }
@@ -194,66 +161,102 @@ export default function Studio({
     setNotice("");
     setView(null);
   }
-  const history = pictures.filter((p) => p.state !== "waiting");
   return (
-    <Shell
-      busy={busy}
-      light={light}
-      toggleTheme={theme}
-      mobileMenu={mobileMenu}
-      setMobileMenu={setMobileMenu}
-      open={setView}
-    >
-      <div className="intro">
-        <div>
-          <div className="workspace-label">
-            <span />
-            DÖNÜŞTÜRÜCÜ
-          </div>
-          <h1>OCR stüdyosu</h1>
-          <p>Görsellerinizi düzenlenebilir metne dönüştürün.</p>
-        </div>
+    <main className="page">
+      <div className="page-head">
+        <h1>Görselden metin</h1>
         <button
-          className="clear-button"
+          className="btn"
           disabled={locked || !pictures.length}
           onClick={() => setView("clear")}
         >
-          <Trash2 size={15} />
           Temizle
         </button>
       </div>
       {error && (
-        <div className="feedback error" role="alert">
-          <AlertCircle size={17} />
+        <div className="message error" role="alert">
           <span>{error}</span>
           <button aria-label="Uyarıyı kapat" onClick={() => setError("")}>
-            <X size={15} />
+            <X size={16} />
           </button>
         </div>
       )}
       {notice && (
-        <div className="feedback" role="status">
-          <Check size={16} />
-          {notice}
+        <div className="message" role="status">
+          <span>{notice}</span>
           <button aria-label="Bildirimi kapat" onClick={() => setNotice("")}>
-            <X size={15} />
+            <X size={16} />
           </button>
         </div>
       )}
-      <div className="workspace-grid">
-        <SourcePanel
-          pictures={pictures}
-          selected={selected}
-          select={setActive}
-          add={add}
-          convert={() =>
-            cloud || queue.some((p) => p.edited)
-              ? setView("consent")
-              : void run()
-          }
-          busy={locked}
-          progress={progress}
-        />
+      <div className="workspace">
+        <div className="column">
+          <SourcePanel
+            pictures={pictures}
+            selected={selected}
+            select={setActive}
+            add={add}
+            busy={locked}
+          />
+          <div className="row">
+            <select
+              aria-label="Metin dili"
+              disabled={locked}
+              value={lang}
+              onChange={(e) => setLang(e.target.value as OcrLanguage)}
+            >
+              <option value="tur">Türkçe</option>
+              <option value="eng">İngilizce</option>
+              <option value="tur+eng">Türkçe + İngilizce</option>
+            </select>
+            {cloudAvailable && (
+              <select
+                aria-label="Tanıma motoru"
+                disabled={locked}
+                value={cloud ? "cloud" : "local"}
+                onChange={(e) => setCloud(e.target.value === "cloud")}
+              >
+                <option value="local">Yerel</option>
+                <option value="cloud">Google Cloud Vision</option>
+              </select>
+            )}
+            {!cloud && (
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={enhance}
+                  disabled={locked}
+                  onChange={(e) => setEnhance(e.target.checked)}
+                />
+                Görseli iyileştir
+              </label>
+            )}
+            <span className="grow" />
+            <button
+              className="btn primary"
+              disabled={locked || pictures.length === 0}
+              onClick={() =>
+                cloud || queue.some((p) => p.edited)
+                  ? setView("consent")
+                  : void run()
+              }
+            >
+              {busy && <LoaderCircle size={16} className="spin" />}
+              {busy
+                ? progress === null
+                  ? "İşleniyor"
+                  : `İşleniyor %${progress}`
+                : "Metne dönüştür"}
+            </button>
+          </div>
+          {busy && (
+            <progress
+              aria-label="Dönüştürme ilerlemesi"
+              value={progress ?? undefined}
+              max={100}
+            />
+          )}
+        </div>
         <Editor
           text={text}
           name={selected?.file.name ?? "metin"}
@@ -265,55 +268,44 @@ export default function Studio({
         />
       </div>
       {selected?.empty && !selected.edited && (
-        <div className="result-note" role="status">
+        <p className="muted note" role="status">
           Görselde okunabilir metin bulunamadı. Dili veya görsel iyileştirme
           ayarını değiştirerek tekrar deneyebilirsiniz.
-        </div>
+        </p>
       )}
       {text.includes("�") && (
-        <div className="result-note">
+        <p className="muted note">
           � işareti, güvenle okunamayan bir karakteri belirtir. Kaynak görselle
           karşılaştırarak düzeltebilirsiniz.
-        </div>
+        </p>
       )}
-      <Settings
-        lang={lang}
-        setLang={setLang}
-        cloud={cloud}
-        setCloud={setCloud}
-        available={cloudAvailable}
-        enhance={enhance}
-        setEnhance={setEnhance}
-        busy={locked}
-      />
-      <div className="privacy-note">
-        {cloud ? <Cloud size={16} /> : <LockKeyhole size={15} />}
-        <span>
-          {cloud
-            ? "Bulut modu seçili. Görselleriniz yalnızca onayınızla Google Cloud Vision'a gönderilir."
-            : "Yerel işleme etkin. Görselleriniz cihazınızda kalır."}
-        </span>
-      </div>
+      <p className="muted note">
+        {cloud
+          ? "Görseller yalnızca onayınızla Google Cloud Vision'a gönderilir."
+          : "Görseller cihazınızda işlenir ve sayfa yenilenince silinir."}
+      </p>
       {view && (
         <Dialog
           title={
-            view === "consent" && !cloud
-              ? "Metin yeniden okunsun mu?"
-              : titles[view]
+            view === "clear"
+              ? "Her şey temizlensin mi?"
+              : cloud
+                ? "Buluta gönderilsin mi?"
+                : "Metin yeniden okunsun mu?"
           }
           close={() => setView(null)}
         >
           {view === "clear" && (
             <>
               <p>
-                Bu oturumdaki görseller ve düzenlediğiniz metinler silinecek.
-                Saklamak istediğiniz metinleri önce indirin.
+                Görseller ve düzenlediğiniz metinler silinecek. Saklamak
+                istediğiniz metinleri önce indirin.
               </p>
               <div className="dialog-actions">
-                <button className="small-btn" onClick={() => setView(null)}>
+                <button className="btn" onClick={() => setView(null)}>
                   Vazgeç
                 </button>
-                <button className="danger-btn" onClick={clear}>
+                <button className="btn primary" onClick={clear}>
                   Oturumu temizle
                 </button>
               </div>
@@ -331,106 +323,23 @@ export default function Studio({
               )}
               {cloud && (
                 <p>
-                  İşlenecek görseller, metin tanıma için Google Cloud
-                  Vision&apos;a gönderilecek. Dosya başına sınır 7 MB. Bu izin
-                  yalnızca bu dönüştürme işlemi için geçerlidir.
+                  Bu görseller metin tanıma için Google Cloud Vision&apos;a
+                  gönderilecek. Dosya başına sınır 7 MB. Bu izin yalnızca bu
+                  dönüştürme için geçerlidir.
                 </p>
               )}
               <div className="dialog-actions">
-                <button className="small-btn" onClick={() => setView(null)}>
+                <button className="btn" onClick={() => setView(null)}>
                   Vazgeç
                 </button>
-                <button className="primary-small" onClick={() => void run()}>
+                <button className="btn primary" onClick={() => void run()}>
                   {cloud ? "Gönder ve dönüştür" : "Yeniden dönüştür"}
                 </button>
               </div>
             </>
           )}
-          {view === "history" &&
-            (history.length ? (
-              <div className="history-list">
-                {history.map((p) => (
-                  <button
-                    key={p.id}
-                    onClick={() => {
-                      setActive(p.id);
-                      setView(null);
-                    }}
-                  >
-                    <FileImage size={18} />
-                    <span>
-                      {p.file.name}
-                      <small>
-                        {p.state === "done" ? "Tamamlandı" : "İşlem başarısız"}
-                      </small>
-                    </span>
-                    <ChevronRight size={15} />
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <div className="dialog-empty">
-                <History />
-                <p>Henüz dönüştürme yapılmadı.</p>
-                <small>
-                  Bu oturumda işlediğiniz görseller burada listelenir.
-                </small>
-              </div>
-            ))}
-          {view === "help" && (
-            <div className="help-copy">
-              <h3>
-                <FileImage />
-                Görselleri ekleyin
-              </h3>
-              <p>
-                Fotoğrafları sürükleyin, dosya seçin veya mobil cihazınızda
-                kamerayı kullanın. JPG, JPEG, PNG ve WEBP dosyaları desteklenir.
-              </p>
-              <h3>
-                <ScanText />
-                Metni tanıyın
-              </h3>
-              <p>
-                Görselin dilini seçip Metne dönüştür düğmesine basın. Bekleyen
-                dosyalar sırayla işlenir. Tümü tamamlandığında aynı düğme seçili
-                görseli yeniden okur ve metnini değiştirir.
-              </p>
-              <h3>
-                <Check />
-                Kontrol edin ve indirin
-              </h3>
-              <p>
-                Metni görselle karşılaştırın. El yazısı ve bulanıklık doğruluğu
-                düşürebilir. � işaretli karakterleri düzeltebilir, sonucu
-                kopyalayabilir veya TXT ve Word olarak indirebilirsiniz.
-              </p>
-            </div>
-          )}
-          {view === "privacy" && (
-            <div className="help-copy">
-              <h3>
-                <ShieldCheck />
-                Cihazda tanıma
-              </h3>
-              <p>
-                Tesseract, görselleri tarayıcınızda işler. Görseller ve
-                düzenlenen metinler yalnızca açık oturumun belleğinde tutulur.
-                Sayfayı yenilediğinizde veya oturumu temizlediğinizde silinir.
-              </p>
-              <h3>
-                <Cloud />
-                İsteğe bağlı bulut tanıma
-              </h3>
-              <p>
-                Bulut motoru yapılandırılmışsa, onayladığınız görseller uygulama
-                sunucusu üzerinden Google Cloud Vision&apos;a iletilir. Uygulama
-                sunucusu bunları diske kaydetmez.
-              </p>
-            </div>
-          )}
         </Dialog>
       )}
-    </Shell>
+    </main>
   );
 }

@@ -37,9 +37,8 @@ test("reads a real Turkish image, edits, copies, downloads and clears the sessio
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
     "Düzenlenmiş metin.",
   );
-  await page.getByRole("button", { name: "İndir", exact: true }).click();
   const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: /Word belgesi/ }).click();
+  await page.getByRole("button", { name: "Word indir", exact: true }).click();
   expect((await download).suggestedFilename()).toBe("sayfa.docx");
   await page.getByRole("button", { name: "Temizle", exact: true }).click();
   await page
@@ -51,11 +50,13 @@ test("reads a real Turkish image, edits, copies, downloads and clears the sessio
   ).toBeVisible();
 });
 
-test("explains invalid uploads, persists the theme and provides mobile navigation", async ({
+test("has no branding, explains invalid uploads and fits a phone screen", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
+  await expect(page).toHaveTitle("Görselden metin");
+  await expect(page.locator("body")).not.toContainText(/optika|img2txt/i);
   await page
     .getByTestId("files")
     .setInputFiles({
@@ -66,12 +67,6 @@ test("explains invalid uploads, persists the theme and provides mobile navigatio
   await expect(
     page.getByRole("alert").filter({ hasText: "invalid.png" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Açık temaya geç" }).click();
-  await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await page.getByRole("button", { name: "Menüyü aç" }).click();
-  await page.getByRole("button", { name: "Kullanım kılavuzu" }).click();
-  await expect(page.getByRole("dialog")).toBeVisible();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
