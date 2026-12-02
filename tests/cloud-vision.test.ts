@@ -69,7 +69,9 @@ test("requires configuration, consent and same-origin requests before forwarding
   delete process.env.GOOGLE_CLOUD_VISION_API_KEY;
   assert.equal((await POST(upload())).status, 503);
   process.env.GOOGLE_CLOUD_VISION_API_KEY = "test-only";
-  assert.equal((await POST(upload({ "x-ocr-consent": "0" }))).status, 403);
+  const refused = await POST(upload({ "x-ocr-consent": "0" }));
+  assert.equal(refused.status, 403);
+  assert.deepEqual(await refused.json(), { error: "cloudConsent" });
   assert.equal(
     (await POST(upload({ origin: "https://unrelated.example" }))).status,
     403,
@@ -179,8 +181,7 @@ test("provider errors exclude upstream diagnostics from client responses", async
   const result = await POST(upload());
   assert.equal(result.status, 502);
   const payload = await result.json();
-  assert.equal(typeof payload.error, "string");
-  assert.doesNotMatch(payload.error, /upstream diagnostics/);
+  assert.equal(payload.error, "cloudFailed");
 });
 
 test("caps requests in each process to limit usage even when client addresses change", async (t) => {

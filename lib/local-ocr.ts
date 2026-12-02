@@ -1,3 +1,4 @@
+import { failure } from "./i18n.ts";
 import { validateImage } from "./images.ts";
 
 export type OcrLanguage = "tur" | "eng" | "tur+eng";
@@ -102,7 +103,7 @@ async function prepareCanvas(file: File, enhance: boolean) {
     try {
       await image.decode();
     } catch {
-      throw new Error("Görsel açılamadı. Dosya bozuk olabilir.");
+      throw failure("imageUnreadable");
     }
     const scale = Math.min(
       1,
@@ -112,7 +113,7 @@ async function prepareCanvas(file: File, enhance: boolean) {
     canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
     canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
     const context = canvas.getContext("2d", { willReadFrequently: enhance });
-    if (!context) throw new Error("Tarayıcınız görsel işlemeyi desteklemiyor.");
+    if (!context) throw failure("canvasUnsupported");
     context.fillStyle = "#fff";
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
@@ -148,7 +149,7 @@ export async function recognizeLocal(
           cachePath: "image2text-v1",
           workerBlobURL: false,
           errorHandler: () =>
-            reject(new Error("Metin tanıma motoru başlatılamadı.")),
+            reject(failure("engineFailed")),
           logger: (message) => {
             const p = Math.max(0, Math.min(1, message.progress));
             let next = progress;
@@ -160,7 +161,7 @@ export async function recognizeLocal(
           },
         })
         .then(resolve, () =>
-          reject(new Error("Metin tanıma motoru yüklenemedi.")),
+          reject(failure("engineFailed")),
         );
     },
   );
@@ -179,9 +180,7 @@ export async function recognizeLocal(
     onProgress(1);
     return result;
   } catch {
-    throw new Error(
-      "Metin tanıma tamamlanamadı. Başka bir görselle tekrar deneyin.",
-    );
+    throw failure("recognitionFailed");
   } finally {
     canvas.width = canvas.height = 0;
     await worker.terminate();

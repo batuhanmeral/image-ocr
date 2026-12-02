@@ -1,6 +1,6 @@
-# Text from images
+# Scanly
 
-Extract and edit Turkish and English text from images in your browser. Drop multiple JPG, PNG or WebP files, or capture a photo on mobile. Copy a result or download it as UTF-8 text or a Word document.
+Extract and edit Turkish and English text from images in your browser. Drop multiple JPG, PNG or WebP files, or capture a photo on mobile. Copy a result or download it as UTF-8 text or a Word document. The interface is available in Turkish and English, with a dark and a light theme; both choices are remembered in the browser.
 
 ## Run locally
 

@@ -50,13 +50,16 @@ test("reads a real Turkish image, edits, copies, downloads and clears the sessio
   ).toBeVisible();
 });
 
-test("has no branding, explains invalid uploads and fits a phone screen", async ({
+test("shows the brand, explains invalid uploads and fits a phone screen", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await expect(page).toHaveTitle("Görselden metin");
-  await expect(page.locator("body")).not.toContainText(/optika|img2txt/i);
+  await expect(page).toHaveTitle("Scanly");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Scanly");
+  await expect(page.locator("body")).not.toContainText(
+    /optika|img2txt|görselden metin/i,
+  );
   await page
     .getByTestId("files")
     .setInputFiles({
@@ -72,6 +75,50 @@ test("has no branding, explains invalid uploads and fits a phone screen", async 
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+});
+
+test("switches language and theme and remembers both", async ({ page }) => {
+  await page.goto("/");
+  const html = page.locator("html");
+  await expect(html).toHaveAttribute("lang", "tr");
+  await expect(html).toHaveAttribute("data-theme", "dark");
+  const header = page.getByRole("banner");
+  const buttons = header.getByRole("button");
+  await expect(buttons.nth(-1)).toHaveText("Temizle");
+  await expect(buttons.nth(-2)).toHaveAccessibleName("Switch to English");
+
+  await buttons.nth(-2).click();
+  await expect(html).toHaveAttribute("lang", "en");
+  await expect(header.getByRole("button", { name: "Clear" })).toBeVisible();
+  await page.getByRole("button", { name: "Switch to light theme" }).click();
+  await expect(html).toHaveAttribute("data-theme", "light");
+
+  await page.reload();
+  await expect(html).toHaveAttribute("lang", "en");
+  await expect(html).toHaveAttribute("data-theme", "light");
+  await expect(page.getByRole("button", { name: "Choose image" })).toBeVisible();
+  await page
+    .getByTestId("files")
+    .setInputFiles({
+      name: "invalid.png",
+      mimeType: "image/png",
+      buffer: Buffer.from("invalid"),
+    });
+  await expect(
+    page.getByRole("alert").filter({ hasText: "invalid.png" }),
+  ).toContainText(
+    "invalid.png: Choose a valid JPG, JPEG, PNG or WEBP image.",
+  );
+
+  await page.getByRole("button", { name: "Türkçe'ye geç" }).click();
+  await page.getByRole("button", { name: "Koyu temaya geç" }).click();
+  await expect(html).toHaveAttribute("lang", "tr");
+  await expect(html).toHaveAttribute("data-theme", "dark");
+  await expect(
+    page.getByRole("alert").filter({ hasText: "invalid.png" }),
+  ).toContainText(
+    "invalid.png: Geçerli bir JPG, JPEG, PNG veya WEBP görseli seçin.",
+  );
 });
 
 test("keeps edited text when replacing it is cancelled", async ({ page }) => {

@@ -1,4 +1,5 @@
 import { recognizeWithVision } from "../../../lib/cloud-vision.ts";
+import { isErrorKey, type ErrorKey } from "../../../lib/i18n.ts";
 import {
   imageMediaType,
   validateImageDimensions,
@@ -16,7 +17,8 @@ let windowStart = 0;
 let requests = 0;
 let inFlight = 0;
 
-function result(payload: { text: string } | { error: string }, status: number) {
+// Errors are message keys; the client shows them in the user's language.
+function result(payload: { text: string } | { error: ErrorKey }, status: number) {
   return Response.json(payload, {
     status,
     headers: { "cache-control": "no-store" },
@@ -56,7 +58,7 @@ async function readImage(
 export async function POST(request: Request) {
   const key = process.env.GOOGLE_CLOUD_VISION_API_KEY;
   if (!key)
-    return result({ error: "Bulut OCR bu sunucuda yapılandırılmamış." }, 503);
+    return result({ error: "cloudNotConfigured" }, 503);
 
   const url = new URL(request.url);
   const origin = request.headers.get("origin");
@@ -64,26 +66,18 @@ export async function POST(request: Request) {
   const sameHost =
     origin === url.protocol + "//" + host || origin === "https://" + host;
   if (request.headers.get("x-ocr-consent") !== "1" || !sameHost) {
-    return result(
-      { error: "Görseli göndermek için uygulamadaki bulut OCR onayı gerekir." },
-      403,
-    );
+    return result({ error: "cloudConsent" }, 403);
   }
   const hints = languageHints.get(url.searchParams.get("lang") ?? "");
-  if (!hints) return result({ error: "Desteklenen bir OCR dili seçin." }, 400);
+  if (!hints) return result({ error: "cloudLanguage" }, 400);
   const type = request.headers.get("content-type");
   if (type !== "image/png" && type !== "image/jpeg" && type !== "image/webp") {
-    return result(
-      { error: "Bulut OCR için JPG, PNG veya WEBP görseli seçin." },
-      415,
-    );
+    return result({ error: "cloudType" }, 415);
   }
-  const tooLarge = {
-    error: "Bulut OCR için görsel boyutu en fazla 7 MB olabilir.",
-  };
+  const tooLarge = { error: "cloudTooLarge" } as const;
   if (Number(request.headers.get("content-length")) > maxBytes)
     return result(tooLarge, 413);
-  if (!request.body) return result({ error: "Bir görsel seçin." }, 400);
+  if (!request.body) return result({ error: "imageMissing" }, 400);
 
   const now = Date.now();
   if (now - windowStart >= 60_000) {
@@ -91,12 +85,7 @@ export async function POST(request: Request) {
     windowStart = now;
   }
   if (requests >= 20 || inFlight >= 3) {
-    return result(
-      {
-        error: "Bulut OCR istek sınırına ulaşıldı. Biraz sonra tekrar deneyin.",
-      },
-      429,
-    );
+    return result({ error: "cloudRateLimited" }, 429);
   }
   inFlight++;
   requests++;
@@ -108,34 +97,21 @@ export async function POST(request: Request) {
     const bytes = await readImage(request.body, signal);
     if (!bytes) return result(tooLarge, 413);
     if (imageMediaType(bytes) !== type) {
-      return result(
-        { error: "Dosya içeriği seçilen görsel biçimiyle eşleşmiyor." },
-        415,
-      );
+      return result({ error: "cloudMismatch" }, 415);
     }
     try {
       validateImageDimensions(bytes, type);
     } catch (error) {
+      const key = error instanceof Error ? error.message : "";
       return result(
-        {
-          error:
-            error instanceof Error
-              ? error.message
-              : "Görsel boyutları okunamadı.",
-        },
+        { error: isErrorKey(key) ? key : "imageUnreadable" },
         422,
       );
     }
     const text = await recognizeWithVision(bytes, hints, key, signal);
     return result({ text }, 200);
   } catch {
-    return result(
-      {
-        error:
-          "Bulut OCR işlemi tamamlanamadı. Tekrar deneyin veya cihazda dönüştürün.",
-      },
-      502,
-    );
+    return result({ error: "cloudFailed" }, 502);
   } finally {
     inFlight--;
   }

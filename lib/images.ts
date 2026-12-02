@@ -1,3 +1,5 @@
+import { failure } from "./i18n.ts";
+
 export type ImageMediaType = "image/jpeg" | "image/png" | "image/webp";
 
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -88,14 +90,14 @@ export function validateImageDimensions(
 ): void {
   const size = imageDimensions(bytes, type);
   if (!size || !size[0] || !size[1])
-    throw new Error("Görsel okunamadı. Dosya bozuk olabilir.");
+    throw failure("imageUnreadable");
   if (size[0] * size[1] > MAX_PIXELS)
-    throw new Error("Görsel en fazla 40 megapiksel olabilir.");
+    throw failure("imageTooManyPixels");
 }
 
 export async function validateImage(file: File): Promise<void> {
-  if (!file.size) throw new Error("Dosya boş.");
-  if (file.size > MAX_BYTES) throw new Error("Görsel en fazla 10 MB olabilir.");
+  if (!file.size) throw failure("imageEmpty");
+  if (file.size > MAX_BYTES) throw failure("imageTooLarge");
   const bytes = new Uint8Array(await file.arrayBuffer());
   const type = imageMediaType(bytes);
   const extension = file.name.split(".").at(-1)?.toLowerCase() ?? "";
@@ -104,7 +106,7 @@ export async function validateImage(file: File): Promise<void> {
     !extensions[type].includes(extension) ||
     (file.type && file.type !== type)
   ) {
-    throw new Error("Geçerli bir JPG, JPEG, PNG veya WEBP görseli seçin.");
+    throw failure("imageType");
   }
   validateImageDimensions(bytes, type);
 }

@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import type { Translate } from "../lib/i18n";
 
 export type Picture = {
   id: string;
@@ -16,6 +17,7 @@ type Props = {
   select: (id: string) => void;
   add: (files: File[]) => void;
   busy: boolean;
+  t: Translate;
 };
 export default function SourcePanel({
   pictures,
@@ -23,6 +25,7 @@ export default function SourcePanel({
   select,
   add,
   busy,
+  t,
 }: Props) {
   const picker = useRef<HTMLInputElement>(null);
   const camera = useRef<HTMLInputElement>(null);
@@ -81,36 +84,36 @@ export default function SourcePanel({
               onClick={() => picker.current?.click()}
               disabled={busy}
             >
-              Görsel ekle
+              {t("addImage")}
             </button>
           </>
         ) : (
           <>
-            <p>Görselleri buraya sürükleyin</p>
+            <p>{t("dropHint")}</p>
             <div className="row">
               <button
                 className="btn"
                 onClick={() => picker.current?.click()}
                 disabled={busy}
               >
-                Görsel seç
+                {t("chooseImage")}
               </button>
               <button
                 className="btn"
                 onClick={() => camera.current?.click()}
                 disabled={busy}
               >
-                Kamera
+                {t("camera")}
               </button>
             </div>
-            <p className="muted">JPG, PNG veya WEBP, en fazla 10 MB</p>
+            <p className="muted">{t("formats")}</p>
           </>
         )}
       </div>
       {selected && pictures.length > 1 && (
         <select
           className="file-select"
-          aria-label="Ön izlenen görsel"
+          aria-label={t("previewedImage")}
           value={selected.id}
           onChange={(e) => select(e.target.value)}
         >
@@ -118,9 +121,9 @@ export default function SourcePanel({
             <option key={p.id} value={p.id}>
               {i + 1}. {p.file.name}
               {p.state === "done"
-                ? " (tamamlandı)"
+                ? ` (${t("stateDone")})`
                 : p.state === "failed"
-                  ? " (hata)"
+                  ? ` (${t("stateFailed")})`
                   : ""}
             </option>
           ))}

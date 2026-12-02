@@ -3,10 +3,12 @@ import { X } from "lucide-react";
 
 export default function Dialog({
   title,
+  closeLabel,
   close,
   children,
 }: {
   title: string;
+  closeLabel: string;
   close: () => void;
   children: ReactNode;
 }) {
@@ -37,7 +39,7 @@ export default function Dialog({
     >
       <div className="dialog-head">
         <h2 id={id}>{title}</h2>
-        <button onClick={close} aria-label="Kapat">
+        <button onClick={close} aria-label={closeLabel}>
           <X size={18} />
         </button>
       </div>

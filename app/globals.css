@@ -1,6 +1,17 @@
 @import "tailwindcss";
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
+  --bg: #161618;
+  --surface: #1f1f22;
+  --border: #34343a;
+  --txt: #ececee;
+  --muted: #9d9da6;
+  --accent: #7ea2f0;
+  --accent-fg: #10131a;
+  --error: #f2a8a3;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
   --bg: #ffffff;
   --surface: #f6f6f7;
   --border: #dcdce0;
@@ -9,18 +20,6 @@
   --accent: #2b59c3;
   --accent-fg: #ffffff;
   --error: #b3261e;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #161618;
-    --surface: #1f1f22;
-    --border: #34343a;
-    --txt: #ececee;
-    --muted: #9d9da6;
-    --accent: #7ea2f0;
-    --accent-fg: #10131a;
-    --error: #f2a8a3;
-  }
 }
 * {
   box-sizing: border-box;
@@ -55,6 +54,13 @@ select:disabled {
   max-width: 1100px;
   margin: 0 auto;
   padding: 32px 16px;
+}
+.page-head .row {
+  flex-wrap: nowrap;
+}
+.btn.square {
+  width: 36px;
+  padding: 0;
 }
 .page-head {
   display: flex;

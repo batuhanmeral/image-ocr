@@ -1,17 +1,22 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
+import { parseLocale, parseTheme, translate } from "../lib/i18n";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  title: "Görselden metin",
-  description:
-    "Görsellerdeki yazıları cihazınızda tanıyın, düzenleyin ve indirin.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = parseLocale((await cookies()).get("locale")?.value);
+  return { title: "Scanly", description: translate(locale, "description") };
+}
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const store = await cookies();
   return (
-    <html lang="tr">
+    <html
+      lang={parseLocale(store.get("locale")?.value)}
+      data-theme={parseTheme(store.get("theme")?.value)}
+    >
       <body>{children}</body>
     </html>
   );

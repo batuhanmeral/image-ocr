@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { downloadText, type ExportFormat } from "../lib/exports";
+import type { ErrorKey, Translate } from "../lib/i18n";
 
 type Props = {
   text: string;
   name: string;
   busy: boolean;
   edit: (v: string) => void;
-  report: (v: string) => void;
+  report: (key: ErrorKey) => void;
+  t: Translate;
 };
-export default function Editor({ text, name, busy, edit, report }: Props) {
+export default function Editor({ text, name, busy, edit, report, t }: Props) {
   const [copied, setCopied] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
   const timeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -28,16 +30,14 @@ export default function Editor({ text, name, busy, edit, report }: Props) {
     } catch {
       area.current?.focus();
       area.current?.select();
-      report(
-        "Panoya erişilemedi. Seçili metni cihazınızın kopyalama komutuyla kopyalayabilirsiniz.",
-      );
+      report("copyFailed");
     }
   }
   function save(format: ExportFormat) {
     try {
       downloadText(text, name, format);
     } catch {
-      report("Dosya indirilemedi. Tekrar deneyin.");
+      report("downloadFailed");
     }
   }
   const words = text.trim() ? text.trim().split(/\s+/u).length : 0;
@@ -45,34 +45,34 @@ export default function Editor({ text, name, busy, edit, report }: Props) {
     <div className="column">
       <textarea
         className="output"
-        aria-label="Çıkarılan metin"
+        aria-label={t("output")}
         ref={area}
         spellCheck={false}
-        placeholder="Çıkarılan metin burada görünecek."
+        placeholder={t("outputPlaceholder")}
         value={text}
         readOnly={busy}
         onChange={(e) => edit(e.target.value)}
       />
       <div className="row">
         <span className="muted grow stats">
-          {words} kelime, {Array.from(text).length} karakter
+          {t("stats", { words, chars: Array.from(text).length })}
         </span>
         <button className="btn" disabled={!text || busy} onClick={copy}>
-          {copied ? "Kopyalandı" : "Kopyala"}
+          {copied ? t("copied") : t("copy")}
         </button>
         <button
           className="btn"
           disabled={!text || busy}
           onClick={() => save("txt")}
         >
-          TXT indir
+          {t("downloadTxt")}
         </button>
         <button
           className="btn"
           disabled={!text || busy}
           onClick={() => save("docx")}
         >
-          Word indir
+          {t("downloadWord")}
         </button>
       </div>
     </div>

@@ -43,7 +43,7 @@ test("rejects excessive file bytes and dimensions before allocating a decoded bi
     validateImage(
       new File([new Uint8Array(10 * 1024 * 1024 + 1)], "large.png"),
     ),
-    /10 MB/,
+    { message: "imageTooLarge" },
   );
   const data = Uint8Array.from(Buffer.from(fixtures.png, "base64"));
   const header = new DataView(data.buffer);
@@ -51,7 +51,7 @@ test("rejects excessive file bytes and dimensions before allocating a decoded bi
   header.setUint32(20, 30000);
   await assert.rejects(
     validateImage(new File([data], "large.png")),
-    /megapiksel/,
+    { message: "imageTooManyPixels" },
   );
 });
 
