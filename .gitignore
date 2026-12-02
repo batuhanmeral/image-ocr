@@ -1,0 +1,14 @@
+.docs/
+.env
+.env.*
+!.env.example
+node_modules/
+.next/
+out/
+dist/
+coverage/
+public/ocr/
+*.tsbuildinfo
+next-env.d.ts
+test-results/
+playwright-report/
