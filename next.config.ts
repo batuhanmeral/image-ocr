@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   poweredByHeader: false,
   devIndicators: false,
+  // Keeps `next dev` from writing AGENTS.md into the repository.
+  agentRules: false,
   async headers() {
     return [
       {
