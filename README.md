@@ -1,35 +1,64 @@
 # Scanly
 
-Extract and edit Turkish and English text from images in your browser. Drop multiple JPG, PNG or WebP files, or capture a photo on mobile. Copy a result or download it as UTF-8 text or a Word document. The interface is available in Turkish and English, with a dark and a light theme; both choices are remembered in the browser.
+Extract Turkish and English text from images in your browser, then edit, copy or download it.
 
-## Run locally
+![Scanly with an image of a notice on the left and its extracted text on the right](docs/studio.png)
 
-Install Node.js 24, which includes npm. If you use mise, run `mise install` from the project directory to install the Node.js version in `mise.toml`. If mise prompts you to trust the file, review it and run `mise trust`.
+## Features
 
-Then run:
+- Add several JPG, PNG or WebP images at once, or take a photo on a phone.
+- Recognize Turkish, English or both on your own device.
+- Improve contrast, noise and sharpness before recognition.
+- Edit the result, then copy it or download it as a text or Word file.
+- Turkish and English interface, light and dark mode.
+
+Images are processed on your device and are gone when you reload the page. A replacement character (�) marks text that could not be read with confidence. Compare handwriting and low-resolution scans with the original.
+
+## Tech stack
+
+| Category   | Technology                                                        |
+| ---------- | ----------------------------------------------------------------- |
+| Framework  | [Next.js 16](https://nextjs.org) and React 19                     |
+| Language   | [TypeScript](https://www.typescriptlang.org)                      |
+| Styling    | [Tailwind CSS 4](https://tailwindcss.com)                         |
+| OCR        | [Tesseract.js](https://tesseract.projectnaptha.com)               |
+| Cloud OCR  | [Google Cloud Vision](https://cloud.google.com/vision) (optional) |
+| Word files | [fflate](https://github.com/101arrowz/fflate)                     |
+| Tests      | Node.js test runner and [Playwright](https://playwright.dev)      |
+
+## Getting started
+
+Requires Node.js 24 or newer.
 
 ```sh
 npm ci
-npm run dev
+npm run dev  # http://localhost:3000
 ```
 
-Open http://localhost:3000. For production, run `npm run build` followed by `npm start`. Use HTTPS for mobile camera and clipboard access.
+For production, run `npm run build` and then `npm start`. The camera and the clipboard need HTTPS on a phone.
 
-## Recognition and privacy
+## Cloud recognition (optional)
 
-The default engine uses locally served Tesseract LSTM models. Choose Turkish, English or both. Optional preprocessing adjusts contrast, reduces noise and sharpens text. A replacement character (�) marks uncertain recognition. Review handwriting and low-resolution scans against the original. Session images and results are cleared on reload.
+Google Cloud Vision is an alternative for handwriting. It is off until you add a key:
 
-For optional handwriting recognition with Google Cloud Vision, enable the Cloud Vision API in a billing-enabled Google Cloud project. Copy `.env.example` to `.env.local`, set `GOOGLE_CLOUD_VISION_API_KEY` and restart the server. Restrict the key to the Vision API and configure a provider quota. Limit access to trusted users when enabling paid OCR. The application accepts 20 cloud requests per minute per server process. Images are sent only after confirmation and are not written to disk by the application. Local files are limited to 10 MiB and cloud files to 7 MiB, with a 40 megapixel limit.
+1. Enable the Cloud Vision API in a Google Cloud project with billing. Restrict the key to that API and set a quota.
+2. Copy `.env.example` to `.env.local` and set `GOOGLE_CLOUD_VISION_API_KEY`.
+3. Restart the server.
 
-## Check
+Google can charge for each image, so open the app only to people you trust. The app asks before it sends an image and does not store it. The server accepts 20 cloud requests per minute.
+
+Images can be up to 10 MB, or 7 MB for the cloud, and 40 megapixels.
+
+## Tests
 
 ```sh
-npx --no-install playwright install --with-deps chromium
-npm run check
+npx --no-install playwright install --with-deps chromium  # once
+npm run check  # unit tests, lint, type check, build and browser tests
+npm test       # unit tests only
 ```
 
-The check runs unit tests, lint, type checking, a production build and Chromium browser tests. Set CHROMIUM_PATH to use an existing Chromium installation.
+Set `CHROMIUM_PATH` to use a Chromium that is already installed.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+[MIT](LICENSE)
